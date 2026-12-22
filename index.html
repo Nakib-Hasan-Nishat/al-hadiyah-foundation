@@ -42,7 +42,7 @@ th,td{padding:8px 7px;border-bottom:1px solid #f0ece0;text-align:center;white-sp
 th{background:var(--green);color:#fff;font-size:11.5px}
 tbody tr:nth-child(even) td{background:#faf8f2}td.left{text-align:left;min-width:145px}
 tr.tot td{background:#f3ead2;font-weight:700;color:#6b5312;border:none}
-.avatar{width:36px;height:36px;border-radius:50%;overflow:hidden;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;border:2px solid var(--gold2)}
+.avatar{width:36px;height:36px;border-radius:50%;overflow:hidden;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;border:2px solid var(--gold2);flex:0 0 auto}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .amt-pill{display:inline-flex;min-width:54px;justify-content:center;padding:3px 8px;border-radius:99px;background:#e6f4ec;color:var(--ok);font-weight:700;font-size:12px}
 .amt-pill.editable{cursor:pointer}.unpaid{color:#cfd4ce}
@@ -76,6 +76,20 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
 .status{text-align:center;font-size:11.5px;color:var(--mut)}
 .logout-wrap{max-width:420px;margin:6px auto 0;text-align:center}
 .logout-btn{width:100%;margin:0;padding:12px;background:#fff;color:var(--bad);border:1.5px solid #f3c6c0;border-radius:15px;font-size:14px}
+/* সার্চ */
+.search-box{position:relative;margin-bottom:12px}
+.search-box input{margin:0;padding:12px 42px 12px 14px;border-radius:99px;background:#fcfbf7}
+.search-box .clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;margin:0;padding:0;border-radius:50%;background:#eef7f2;color:var(--green);font-size:15px}
+.search-result{display:none;margin-bottom:12px;padding:14px;border-radius:16px;background:linear-gradient(135deg,#eef7f2,#f7f0da);border:1px solid #cfe6d8}
+.search-result.on{display:block}
+.sr-head{display:flex;align-items:center;gap:11px}
+.sr-head b{font-size:15px;color:var(--green)}
+.sr-total{margin-left:auto;text-align:right}
+.sr-total b{display:block;font-size:19px;color:var(--green)}
+.sr-total span{font-size:11px;color:var(--mut)}
+.sr-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.tag{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:99px;background:#fff;color:var(--ok);border:1px solid #bfe3d2}
+.tag.due{color:var(--bad);border-color:#f3c6c0;background:#fdf6f5}
 @media(max-width:560px){.row2,.btn-row{grid-template-columns:1fr}.sem-grid{grid-template-columns:repeat(2,1fr)}
 .top{padding:24px 14px 18px}.top h1{font-size:20px}.bismillah{font-size:17px}
 .stats{gap:7px}.stat b{font-size:15px}.card{padding:14px}
@@ -105,9 +119,18 @@ table{font-size:12px}th,td{padding:8px 6px}td.left{min-width:130px}}
   <div class="card dl"><div><b>সব তথ্য ডাউনলোড</b><div class="muted">জমা ও ব্যয়ের হিসাব Excel ফাইলে</div></div>
     <button class="gold" onclick="exportAll()">⬇ Excel</button></div>
   <div class="card"><h3>সেমিস্টারভিত্তিক সংগ্রহ</h3><div class="sem-grid" id="pSemGrid"></div></div>
+
   <div class="card"><h3>সদস্যদের জমা</h3>
+    <div class="search-box">
+      <input id="searchIn" type="search" inputmode="search"
+        placeholder="🔍 নিজের আইডি বা নাম দিয়ে সার্চ করুন"
+        oninput="renderPublic()">
+      <button class="clear" id="searchClear" onclick="clearSearch()" hidden>✕</button>
+    </div>
+    <div class="search-result" id="searchResult"></div>
     <div class="wrap"><table><thead><tr><th>#</th><th>ছবি</th><th>রোল/আইডি</th><th>নাম</th><th>২য়</th><th>৩য়</th><th>৪র্থ</th><th>৫ম</th><th>৬ষ্ঠ</th><th>৭ম</th><th>৮ম</th><th>৯ম</th><th>মোট</th></tr></thead>
     <tbody id="pTbody"></tbody></table></div><div class="note" id="pNote"></div></div>
+
   <div class="card"><h3>সর্বজনীন ব্যয়</h3><div id="pSpends"></div>
     <div class="note">সব ব্যয় সকল সদস্যের সম্মিলিত তহবিল থেকে হয়েছে।</div></div>
   <div class="status" id="statusEl"></div>
@@ -240,6 +263,46 @@ function totals(){
   return{colTot,cnt,collect,spend,bal:collect-spend};
 }
 function todayBn(){return new Date().toLocaleDateString("bn-BD")}
+
+/* ===== সার্চ ===== */
+function norm(s){return String(s||"").toLowerCase().replace(/[\s-]/g,"")}
+function clearSearch(){$("searchIn").value="";renderPublic();$("searchIn").focus()}
+function searchedMembers(){
+  const q=norm($("searchIn")?.value);
+  if(!q)return S.members;
+  return S.members.filter(m=>norm(m.roll).includes(q)||norm(m.name).includes(q));
+}
+function renderSearchResult(list){
+  const q=$("searchIn").value.trim();
+  $("searchClear").hidden=!q;
+  const box=$("searchResult");
+  if(!q){box.className="search-result";box.innerHTML="";return}
+  box.className="search-result on";
+  if(!list.length){
+    box.innerHTML=`<b style="color:var(--bad)">কোনো সদস্য পাওয়া যায়নি</b>
+      <div class="muted">আইডি নম্বরটা ঠিকমতো লিখেছো কিনা দেখো। যেমন: 262-0007-020</div>`;
+    return;
+  }
+  if(list.length>1){
+    box.innerHTML=`<b style="color:var(--green)">${bn(list.length)} জন পাওয়া গেছে</b>
+      <div class="muted">নিচের তালিকায় তাদের জমা দেখানো হচ্ছে। পুরো আইডি লিখলে একজনের হিসাব আলাদা করে দেখাবে।</div>`;
+    return;
+  }
+  const m=list[0];
+  const paid=SEMS.filter(s=>m.pay?.[s]!==undefined);
+  const due=SEMS.filter(s=>m.pay?.[s]===undefined);
+  box.innerHTML=`
+    <div class="sr-head">
+      ${avatarHTML(m)}
+      <div><b>${esc(m.name)}</b><div class="muted">আইডি: ${esc(m.roll)}</div></div>
+      <div class="sr-total"><b>${bn(totalPaid(m))} ৳</b><span>মোট জমা দিয়েছেন</span></div>
+    </div>
+    ${progressHTML(m)}
+    <div class="sr-tags">
+      ${paid.map(s=>`<span class="tag">✓ ${LBL[s]} · ${bn(m.pay[s])} ৳</span>`).join("")}
+      ${due.map(s=>`<span class="tag due">${LBL[s]} বাকি</span>`).join("")}
+    </div>`;
+}
 
 let S={members:[],spends:[]},cloud=null,auth=null,isAdmin=false,editing=null;
 
@@ -390,16 +453,22 @@ function renderPublic(){
   countUp("pCollect",t.collect);countUp("pSpend",t.spend);countUp("pBal",t.bal);
   $("pSemGrid").innerHTML=SEMS.map(s=>
     `<div class="sem-box ${t.cnt[s]?"full":""}"><span>${LBL[s]} সেমিস্টার</span><b>${bn(t.colTot[s])} ৳</b><span>${bn(t.cnt[s])} জন</span></div>`).join("");
-  $("pTbody").innerHTML=(S.members.length?S.members.map((m,i)=>
+
+  const list=searchedMembers();
+  renderSearchResult(list);
+
+  $("pTbody").innerHTML=(list.length?list.map((m,i)=>
     `<tr><td>${bn(i+1)}</td><td>${avatarHTML(m)}</td><td>${esc(m.roll)}</td>
      <td class="left"><b>${esc(m.name)}</b>${progressHTML(m)}</td>
      ${SEMS.map(s=>m.pay?.[s]!==undefined
        ?`<td><span class="amt-pill">✓ ${bn(m.pay[s])}</span></td>`
        :`<td><span class="unpaid">–</span></td>`).join("")}
      <td><b>${bn(totalPaid(m))} ৳</b></td></tr>`).join("")
-    :`<tr><td colspan="13"><div class="empty">এখনো কোনো জমা নেই</div></td></tr>`)
+    :`<tr><td colspan="13"><div class="empty">এই আইডি/নামে কোনো সদস্য নেই</div></td></tr>`)
     +`<tr class="tot"><td colspan="4">মোট</td>${SEMS.map(s=>`<td>${bn(t.colTot[s])}</td>`).join("")}<td>${bn(t.collect)} ৳</td></tr>`;
-  $("pNote").textContent=`মোট ${bn(S.members.length)} জন সদস্য জমা দিয়েছেন।`;
+  $("pNote").textContent=$("searchIn").value.trim()
+    ?`সার্চে ${bn(list.length)} জন দেখানো হচ্ছে · মোট সদস্য ${bn(S.members.length)} জন`
+    :`মোট ${bn(S.members.length)} জন সদস্য জমা দিয়েছেন।`;
   $("pSpends").innerHTML=S.spends.length?S.spends.map(x=>
     `<div class="exp"><div><b>${esc(x.purpose)}</b><div class="muted">${esc(x.date||"")}</div></div><span class="amt">${bn(x.amount)} ৳</span></div>`).join("")
     :`<div class="empty">এখনো কোনো ব্যয় হয়নি</div>`;
