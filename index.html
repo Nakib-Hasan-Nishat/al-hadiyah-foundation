@@ -25,7 +25,6 @@ body{font-family:"Hind Siliguri",system-ui,sans-serif;background:var(--bg);color
 .dots{width:38px;height:38px;margin:0;padding:0;border-radius:50%;background:#ffffff1a;border:1px solid #ffffff40;color:#fff;font-size:20px;cursor:pointer}
 .menu{display:none;position:absolute;right:0;top:46px;background:#fff;border-radius:14px;box-shadow:0 16px 40px -12px rgba(0,0,0,.35);overflow:hidden;min-width:180px}
 .menu.on{display:block}.menu button{width:100%;margin:0;padding:13px 16px;background:#fff;color:var(--ink);text-align:left;border-radius:0;font-size:14px}
-.admin-btn{position:absolute;top:16px;right:16px;background:#ffffff1a;color:#fff;border:1px solid #ffffff40;padding:7px 14px;border-radius:99px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;width:auto;margin:0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:640px;margin:20px auto 0}
 .stat{background:#ffffff14;border:1px solid #ffffff2a;border-radius:16px;padding:13px 6px;min-width:0}
 .stat b{display:block;font-size:21px;overflow-wrap:anywhere}.stat span{font-size:12px;color:var(--gold2)}
@@ -75,6 +74,9 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
 #adminLogin{max-width:420px;margin:40px auto;text-align:center;width:100%}
 .logo{width:72px;height:72px;margin:0 auto 12px;border-radius:50%;background:var(--green);color:var(--gold2);display:flex;align-items:center;justify-content:center;font-family:Amiri,serif;font-size:34px;border:3px solid var(--gold)}
 .status{text-align:center;font-size:12px;color:var(--mut)}
+.logout-wrap{max-width:420px;margin:6px auto 0;text-align:center}
+.logout-btn{width:100%;margin:0;padding:14px;background:#fff;color:var(--bad);border:1.5px solid #f3c6c0;border-radius:16px;font-size:15px}
+.logout-btn:active{background:#fdf0ef}
 @media(max-width:560px){.row2,.btn-row{grid-template-columns:1fr}.sem-grid{grid-template-columns:repeat(2,1fr)}
 .top{padding:28px 14px 22px}.top h1{font-size:24px}.stats{gap:7px}.stat b{font-size:16px}
 .card{padding:15px}th,td{padding:9px 7px;font-size:13px}td.left{min-width:135px}}
@@ -127,9 +129,10 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
 </div>
 
 <div id="adminApp" class="screen" hidden>
-  <header class="top"><button class="admin-btn" onclick="adminLogout()">লগআউট</button>
+  <header class="top">
     <h1 style="font-size:24px;margin-top:0">অ্যাডমিন প্যানেল</h1>
-    <p id="adminEmail">Al Hadiyah Foundation</p></header>
+    <p id="adminEmail">Al Hadiyah Foundation</p>
+  </header>
   <div class="tabs">
     <button id="aTabIn" class="on" onclick="adminTab('in')">জমা</button>
     <button id="aTabOut" onclick="adminTab('out')">ব্যয়</button>
@@ -165,6 +168,11 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
     <div class="wrap" style="margin-top:12px"><table>
       <thead><tr><th>#</th><th>রোল</th><th>নাম</th><th>কোড</th><th>২য়</th><th>৩য়</th><th>৪র্থ</th><th>৫ম</th><th>৬ষ্ঠ</th><th>৭ম</th><th>৮ম</th><th>৯ম</th><th>মোট</th><th></th></tr></thead>
       <tbody id="aTbody"></tbody></table></div></div>
+
+  <div class="logout-wrap">
+    <button class="logout-btn" onclick="adminLogout()">⎋ লগআউট করুন</button>
+    <div class="note">কাজ শেষ হলে লগআউট করে রাখুন</div>
+  </div>
 </div>
 
 <script>
@@ -185,11 +193,7 @@ const COLORS=["#064e3b","#0a6b50","#7a5b12","#14532d","#365314","#713f12"];
 function toggleMenu(e){e.stopPropagation();$("dotMenu").classList.toggle("on")}
 function closeMenu(){$("dotMenu").classList.remove("on")}
 document.addEventListener("click",closeMenu);
-
-function show(id){
-  ["publicApp","adminLogin","adminApp"].forEach(x=>{$(x).hidden=x!==id});
-  window.scrollTo(0,0);
-}
+function show(id){["publicApp","adminLogin","adminApp"].forEach(x=>{$(x).hidden=x!==id});window.scrollTo(0,0)}
 function bn(n){return String(Math.round(Number(n)||0)).replace(/\d/g,d=>BN[d])}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function avatarHTML(m){
@@ -279,9 +283,7 @@ function fillAdminSelects(){
   $("aFilter").value=cur;
 }
 function adminTab(t){
-  $("aFormIn").hidden=t!=="in";
-  $("aFormOut").hidden=t!=="out";
-  $("aFormPhoto").hidden=t!=="photo";
+  $("aFormIn").hidden=t!=="in";$("aFormOut").hidden=t!=="out";$("aFormPhoto").hidden=t!=="photo";
   $("aTabIn").classList.toggle("on",t==="in");
   $("aTabOut").classList.toggle("on",t==="out");
   $("aTabPhoto").classList.toggle("on",t==="photo");
